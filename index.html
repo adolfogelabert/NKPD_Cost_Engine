@@ -1,0 +1,1375 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NKPD × Next Palette Perú — Generador de Costos POD & Base de Datos</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #09090b;
+      color: #f4f4f5;
+      background-image:
+        radial-gradient(circle at 12% 12%, rgba(168, 85, 247, 0.12), transparent 36%),
+        radial-gradient(circle at 88% 85%, rgba(236, 72, 153, 0.10), transparent 36%);
+    }
+    .font-mono-num { font-family: 'JetBrains Mono', monospace; }
+    .glass-card {
+      background: rgba(24, 24, 27, 0.88);
+      border: 1px solid rgba(63, 63, 70, 0.65);
+      backdrop-filter: blur(12px);
+    }
+    .gradient-brand {
+      background: linear-gradient(135deg, #a855f7 0%, #ec4899 52%, #f59e0b 100%);
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #a855f7;
+      cursor: pointer;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 10px rgba(168, 85, 247, 0.6);
+    }
+
+    /* Sistema de Tooltips Interactivos */
+    .tip-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      vertical-align: middle;
+    }
+    .tip-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 17px;
+      height: 17px;
+      border-radius: 9999px;
+      background: rgba(168, 85, 247, 0.22);
+      border: 1px solid rgba(168, 85, 247, 0.65);
+      color: #e9d5ff;
+      font-size: 10px;
+      font-weight: 800;
+      cursor: help;
+      margin-left: 6px;
+      transition: all 0.15s ease;
+      user-select: none;
+      flex-shrink: 0;
+    }
+    .tip-wrap:hover .tip-icon,
+    .tip-wrap:focus-within .tip-icon {
+      background: #a855f7;
+      color: #ffffff;
+      transform: scale(1.1);
+    }
+    .tip-box {
+      visibility: hidden;
+      opacity: 0;
+      position: absolute;
+      bottom: calc(100% + 9px);
+      left: 50%;
+      transform: translateX(-50%) translateY(4px);
+      width: 265px;
+      background: #18181b;
+      color: #f4f4f5;
+      border: 1px solid #a855f7;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 11.5px;
+      font-weight: 400;
+      line-height: 1.45;
+      text-transform: none;
+      letter-spacing: normal;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.85);
+      z-index: 70;
+      pointer-events: none;
+      transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s;
+    }
+    .tip-box::after {
+      content: "";
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      margin-left: -6px;
+      border-width: 6px;
+      border-style: solid;
+      border-color: #a855f7 transparent transparent transparent;
+    }
+    .tip-wrap:hover .tip-box,
+    .tip-wrap:focus-within .tip-box {
+      visibility: visible;
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    .tip-box.tip-right {
+      left: 0;
+      transform: translateX(0) translateY(4px);
+    }
+    .tip-box.tip-right::after { left: 14px; margin-left: 0; }
+    .tip-wrap:hover .tip-box.tip-right { transform: translateX(0) translateY(0); }
+
+    .tip-box.tip-left {
+      left: auto;
+      right: 0;
+      transform: translateX(0) translateY(4px);
+    }
+    .tip-box.tip-left::after { left: auto; right: 14px; margin-left: 0; }
+    .tip-wrap:hover .tip-box.tip-left { transform: translateX(0) translateY(0); }
+
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #09090b; }
+    ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #a855f7; }
+  </style>
+</head>
+<body class="min-h-screen pb-16 antialiased selection:bg-purple-600 selection:text-white">
+
+  <!-- Notificación Flotante (Toast sin alert) -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden transition-all duration-300 translate-y-3 opacity-0">
+    <div class="bg-zinc-900 border border-purple-500/70 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2.5">
+      <span class="w-2.5 h-2.5 rounded-full bg-fuchsia-400 animate-ping"></span>
+      <span id="toastMsg" class="text-xs font-semibold">Acción completada</span>
+    </div>
+  </div>
+
+  <!-- Header & Barra de Moneda -->
+  <header class="sticky top-0 z-40 border-b border-zinc-800 bg-zinc-950/90 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl gradient-brand flex items-center justify-center font-extrabold text-white text-lg shadow-lg shrink-0">
+          NK
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="font-bold text-base sm:text-lg tracking-tight text-white">NKPD Cost Engine</h1>
+            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30">
+              Catálogo Next Palette Perú
+            </span>
+          </div>
+          <p class="text-xs text-zinc-400">Generador de Costos POD por pieza, lote, delivery y conversión USD</p>
+        </div>
+      </div>
+
+      <!-- Controles de Moneda y Tipo de Cambio -->
+      <div class="flex flex-wrap items-center gap-3 bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2">
+        <div class="flex items-center gap-1">
+          <span class="text-xs text-zinc-400 font-medium">Moneda:</span>
+          <span class="tip-wrap" tabindex="0">
+            <span class="tip-icon">i</span>
+            <span class="tip-box tip-left">
+              <strong>Modo de visualización:</strong> El catálogo oficial de Next Palette Perú está expresado en Soles (PEN). Cambia a <strong>$ USD</strong> o <strong>Dual S/ + $</strong> para cotizar ventas internacionales o calcular márgenes en dólares.
+            </span>
+          </span>
+        </div>
+
+        <div class="inline-flex rounded-lg bg-zinc-950 p-0.5 border border-zinc-800" id="currencyToggle">
+          <button type="button" data-curr="PEN" class="curr-btn px-2.5 py-1 text-xs font-semibold rounded-md bg-purple-600 text-white transition">S/ PEN</button>
+          <button type="button" data-curr="USD" class="curr-btn px-2.5 py-1 text-xs font-semibold rounded-md text-zinc-400 hover:text-white transition">$ USD</button>
+          <button type="button" data-curr="DUAL" class="curr-btn px-2.5 py-1 text-xs font-semibold rounded-md text-zinc-400 hover:text-white transition">Dual S/ + $</button>
+        </div>
+
+        <div class="flex items-center gap-1.5 border-l border-zinc-800 pl-3">
+          <label for="fxRate" class="text-xs text-zinc-400">T.C.:</label>
+          <button type="button" id="fxDown" class="w-6 h-6 rounded bg-zinc-800 hover:bg-purple-600 text-xs font-bold text-zinc-200 transition">-</button>
+          <input id="fxRate" type="number" step="0.01" min="0.5" value="3.75"
+                 class="w-16 bg-zinc-950 border border-zinc-700 rounded px-1.5 py-1 text-xs text-center font-mono-num font-bold text-amber-400 focus:outline-none focus:border-purple-500" />
+          <button type="button" id="fxUp" class="w-6 h-6 rounded bg-zinc-800 hover:bg-purple-600 text-xs font-bold text-zinc-200 transition">+</button>
+          <span class="tip-wrap" tabindex="0">
+            <span class="tip-icon">i</span>
+            <span class="tip-box tip-left">
+              <strong>Tipo de Cambio (PEN → USD):</strong> Define cuántos Soles equivalen a 1 Dólar Americano. Divide automáticamente los costos en soles entre este factor (ej. S/ 37.50 ÷ 3.75 = $ 10.00 USD).
+            </span>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Navegación de 4 Pestañas -->
+    <div class="max-w-7xl mx-auto px-4 flex gap-2 border-t border-zinc-900 pt-2 pb-2 overflow-x-auto">
+      <button type="button" data-tab="calc" class="tab-btn px-4 py-1.5 rounded-lg text-xs font-semibold bg-zinc-800 text-white border border-zinc-700 whitespace-nowrap transition">
+        1. Cotizador por Pieza & Lote
+      </button>
+      <button type="button" data-tab="db" class="tab-btn px-4 py-1.5 rounded-lg text-xs font-semibold text-zinc-400 hover:text-white whitespace-nowrap transition">
+        2. Base de Datos Maestra (CSV / JSON)
+      </button>
+      <button type="button" data-tab="sizes" class="tab-btn px-4 py-1.5 rounded-lg text-xs font-semibold text-zinc-400 hover:text-white whitespace-nowrap transition">
+        3. Tallero Técnico (Medidas cm)
+      </button>
+      <button type="button" data-tab="plans" class="tab-btn px-4 py-1.5 rounded-lg text-xs font-semibold text-zinc-400 hover:text-white whitespace-nowrap transition">
+        4. Reglas Plan Socios PDF
+      </button>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 pt-6">
+
+    <!-- ==================== TAB 1: COTIZADOR ==================== -->
+    <section id="tab-calc" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- Columna Izquierda: Configuración -->
+      <div class="lg:col-span-7 space-y-5">
+
+        <!-- Paso 1: Nivel de Cliente -->
+        <div class="glass-card rounded-2xl p-5">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center">
+              <span class="text-xs font-bold uppercase tracking-wider text-purple-400">Paso 1 · Nivel de Cliente / Tarifa</span>
+              <span class="tip-wrap" tabindex="0">
+                <span class="tip-icon">i</span>
+                <span class="tip-box tip-right">
+                  <strong>Extraído de la pág. 18 del Catálogo ("Plan Socios"):</strong><br>
+                  • <b>Cliente Regular:</b> Sin membresía, paga escala por volumen (1 a 100u).<br>
+                  • <b>Socio Standard (S/ 100/año):</b> Precio mayorista desde 1 unidad + 5 cajas y 5 etiquetas.<br>
+                  • <b>Socio Premium (S/ 250/año — Agotado en PDF):</b> Tarifa mínima desde 1 uni + despacho mismo día.
+                </span>
+              </span>
+            </div>
+            <span id="tierBadge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-zinc-800 text-zinc-300 font-medium">Tarifa Escalonada</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5" id="tierSelector">
+            <button type="button" data-tier="regular" class="tier-btn text-left p-3 rounded-xl border border-purple-500 bg-purple-500/15 transition">
+              <div class="font-bold text-xs text-white">Cliente Regular</div>
+              <div class="text-[11px] text-zinc-400 mt-0.5">Sin membresía · Escala 1–100u</div>
+            </button>
+            <button type="button" data-tier="standard" class="tier-btn text-left p-3 rounded-xl border border-zinc-800 bg-zinc-900/70 hover:border-zinc-700 transition">
+              <div class="font-bold text-xs text-amber-300">Socio Standard</div>
+              <div class="text-[11px] text-zinc-400 mt-0.5">S/ 100/año · Precio desde 1 uni</div>
+            </button>
+            <button type="button" data-tier="premium" class="tier-btn text-left p-3 rounded-xl border border-zinc-800 bg-zinc-900/70 hover:border-zinc-700 transition">
+              <div class="flex items-center justify-between gap-1">
+                <span class="font-bold text-xs text-emerald-300">Socio Premium</span>
+                <span class="text-[9px] px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40 font-semibold">Agotado PDF</span>
+              </div>
+              <div class="text-[11px] text-zinc-400 mt-0.5">S/ 250/año · Tarifa mínima</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Paso 2: Producto, Técnica y Tamaño -->
+        <div class="glass-card rounded-2xl p-5 space-y-4">
+          <div class="flex items-center">
+            <span class="text-xs font-bold uppercase tracking-wider text-purple-400">Paso 2 · Prenda / Producto y Estampado</span>
+            <span class="tip-wrap" tabindex="0">
+              <span class="tip-icon">i</span>
+              <span class="tip-box tip-right">
+                <strong>Tipos de servicio del catálogo Next Palette:</strong><br>
+                • <b>DTG:</b> Impresión directa en 100% algodón peinado, tacto cero (+12 colores).<br>
+                • <b>DTF:</b> Transfer sobre film con polímero termofijado apto para cualquier tela.<br>
+                • <b>Vinil Textil:</b> Corte vectorizado de 1 a 4 colores.<br>
+                • <b>Confección:</b> Prendas en blanco al por mayor (50 o 100 uni).
+              </span>
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="flex items-center text-xs font-medium text-zinc-300 mb-1.5">
+                Categoría del Catálogo
+                <span class="tip-wrap" tabindex="0">
+                  <span class="tip-icon">i</span>
+                  <span class="tip-box tip-right">
+                    Selecciona si cotizas el <b>servicio de estampado solo</b> (cliente trae prenda), <b>polo/polera + estampado incluido</b>, confección mayorista (50/100u) o accesorios personalizados.
+                  </span>
+                </span>
+              </label>
+              <select id="categorySelect" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-purple-500"></select>
+            </div>
+
+            <div>
+              <label class="flex items-center text-xs font-medium text-zinc-300 mb-1.5">
+                Modelo / Corte / Producto
+                <span class="tip-wrap" tabindex="0">
+                  <span class="tip-icon">i</span>
+                  <span class="tip-box tip-left">
+                    Define el corte y tela de la prenda (Clásico 30/1, Oversize, Acid Washed lavado industrial, Franela 20/1 Crewneck/Hoodie) o el artículo específico (Gorra, Taza, Termo, Totebag).
+                  </span>
+                </span>
+              </label>
+              <select id="modelSelect" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-purple-500"></select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="flex items-center text-xs font-medium text-zinc-300 mb-1.5">
+                Tamaño de Estampado / Variante
+                <span class="tip-wrap" tabindex="0">
+                  <span class="tip-icon">i</span>
+                  <span class="tip-box tip-right">
+                    <strong>Formatos estándar del catálogo:</strong><br>
+                    • <b>A8:</b> 3×10 cm (cuello/pecho mini)<br>
+                    • <b>A7:</b> 7×10.5 cm (logo pecho)<br>
+                    • <b>A5:</b> 15×21 cm (mediano)<br>
+                    • <b>A4 / A4+:</b> 21×30 cm / 31×31 cm<br>
+                    • <b>A3 / A3+:</b> 30×42 cm / 32×45 cm (espalda completa)<br>
+                    • <b>Ambos Lados:</b> Ej. A7 pecho + A3 espalda.
+                  </span>
+                </span>
+              </label>
+              <select id="variantSelect" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-purple-500"></select>
+            </div>
+
+            <div>
+              <label class="flex items-center text-xs font-medium text-zinc-300 mb-1.5">
+                Cantidad de Piezas (Lote)
+                <span class="tip-wrap" tabindex="0">
+                  <span class="tip-icon">i</span>
+                  <span class="tip-box tip-left">
+                    Para <b>Cliente Regular</b>, el sistema aplica automáticamente el descuento por volumen al alcanzar 2, 4, 6, 12, 18, 30, 50 o 100 unidades según el catálogo.
+                  </span>
+                </span>
+              </label>
+              <div class="flex items-center gap-2">
+                <input id="qtyInput" type="number" min="1" max="500" value="1"
+                       class="w-24 bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm font-mono-num font-bold text-white text-center focus:outline-none focus:border-purple-500" />
+                <div class="flex flex-wrap gap-1">
+                  <button type="button" data-q="1" class="q-preset px-2 py-1 rounded-lg bg-zinc-800 hover:bg-purple-600 text-[11px] font-semibold transition">1u</button>
+                  <button type="button" data-q="4" class="q-preset px-2 py-1 rounded-lg bg-zinc-800 hover:bg-purple-600 text-[11px] font-semibold transition">4u</button>
+                  <button type="button" data-q="6" class="q-preset px-2 py-1 rounded-lg bg-zinc-800 hover:bg-purple-600 text-[11px] font-semibold transition">6u</button>
+                  <button type="button" data-q="12" class="q-preset px-2 py-1 rounded-lg bg-zinc-800 hover:bg-purple-600 text-[11px] font-semibold transition">12u</button>
+                  <button type="button" data-q="18" class="q-preset px-2 py-1 rounded-lg bg-zinc-800 hover:bg-purple-600 text-[11px] font-semibold transition">18u</button>
+                  <button type="button" data-q="50" class="q-preset px-2 py-1 rounded-lg bg-zinc-800 hover:bg-purple-600 text-[11px] font-semibold transition">50u</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="catalogNoteBox" class="text-[11px] text-zinc-400 bg-zinc-900/90 border border-zinc-800 rounded-xl px-3 py-2"></div>
+        </div>
+
+        <!-- Paso 3: Recargos Técnicos & Branding NKPD -->
+        <div class="glass-card rounded-2xl p-5 space-y-3">
+          <div class="flex items-center">
+            <span class="text-xs font-bold uppercase tracking-wider text-purple-400">Paso 3 · Adicionales Técnicos, Tallaje y Marca Blanca</span>
+            <span class="tip-wrap" tabindex="0">
+              <span class="tip-icon">i</span>
+              <span class="tip-box tip-right">
+                Reglas exactas de pie de página del catálogo Next Palette para tallas XL/XXL, base blanca en prendas oscuras y acabados de marca blanca para NKPD.
+              </span>
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+
+            <!-- Talla XL/XXL -->
+            <label class="flex items-start gap-2.5 p-3 rounded-xl bg-zinc-900/70 border border-zinc-800 cursor-pointer hover:border-zinc-700 transition">
+              <input id="optXL" type="checkbox" class="mt-0.5 accent-purple-500 w-4 h-4" />
+              <div class="flex-1">
+                <div class="font-semibold text-zinc-200 flex items-center">
+                  Talla XL / XXL
+                  <span class="tip-wrap" tabindex="0">
+                    <span class="tip-icon">i</span>
+                    <span class="tip-box tip-right">
+                      <strong>Regla del catálogo (Polos):</strong><br>
+                      • 1 unidad regular: <b>+S/ 5.00</b><br>
+                      • Desde 2 unidades o Socio: <b>+S/ 3.00</b><br>
+                      • Confección mayorista: <b>+S/ 2.00</b> por talla extra.
+                    </span>
+                  </span>
+                </div>
+                <div class="text-[11px] text-zinc-400">+S/ 5 (1u) · +S/ 3 (2u+ / Socio)</div>
+              </div>
+            </label>
+
+            <!-- Base Blanca / Diseño Cuadrado Claro -->
+            <label class="flex items-start gap-2.5 p-3 rounded-xl bg-zinc-900/70 border border-zinc-800 cursor-pointer hover:border-zinc-700 transition">
+              <input id="optWhiteBase" type="checkbox" class="mt-0.5 accent-purple-500 w-4 h-4" />
+              <div class="flex-1">
+                <div class="font-semibold text-zinc-200 flex items-center">
+                  Base Blanca Extra / Fondo Claro
+                  <span class="tip-wrap" tabindex="0">
+                    <span class="tip-icon">i</span>
+                    <span class="tip-box tip-left">
+                      <strong>Regla DTG en prenda oscura (Pág. 5, 7, 8, 9):</strong> Si el diseño es cuadrado o rectangular con tonos claros (no calado), requiere doble capa de tinta blanca:<br>
+                      • Unidad regular: <b>+S/ 5.00</b><br>
+                      • Mayorista / Socio: <b>+S/ 3.00</b>
+                    </span>
+                  </span>
+                </div>
+                <div class="text-[11px] text-zinc-400">+S/ 5 (1u) · +S/ 3 (Mayorista / Socio)</div>
+              </div>
+            </label>
+
+            <!-- Manga DTF -->
+            <label class="flex items-start gap-2.5 p-3 rounded-xl bg-zinc-900/70 border border-zinc-800 cursor-pointer hover:border-zinc-700 transition">
+              <input id="optSleeve" type="checkbox" class="mt-0.5 accent-purple-500 w-4 h-4" />
+              <div class="flex-1">
+                <div class="font-semibold text-zinc-200 flex items-center">
+                  Estampado Manga DTF (32×10 cm)
+                  <span class="tip-wrap" tabindex="0">
+                    <span class="tip-icon">i</span>
+                    <span class="tip-box tip-right">
+                      <strong>Tarifario Manga DTF (Pág. 9):</strong><br>
+                      1u: S/ 10 | 2u: S/ 9 | 4u: S/ 8 | 6u: S/ 7 | 12u: S/ 6 | Socio Std: S/ 6 | Socio Prem: S/ 5.
+                    </span>
+                  </span>
+                </div>
+                <div class="text-[11px] text-zinc-400">S/ 5 a S/ 10 según escala/socio</div>
+              </div>
+            </label>
+
+            <!-- Etiqueta Brandeada -->
+            <label class="flex items-start gap-2.5 p-3 rounded-xl bg-zinc-900/70 border border-zinc-800 cursor-pointer hover:border-zinc-700 transition">
+              <input id="optLabel" type="checkbox" class="mt-0.5 accent-purple-500 w-4 h-4" />
+              <div class="flex-1">
+                <div class="font-semibold text-zinc-200 flex items-center">
+                  Etiqueta Interna Brandeada NKPD
+                  <span class="tip-wrap" tabindex="0">
+                    <span class="tip-icon">i</span>
+                    <span class="tip-box tip-left">
+                      <strong>Etiquetado Marca Blanca (Pág. 10 y 18):</strong><br>
+                      • Hasta 15 unidades: <b>S/ 1.50</b> c/u<br>
+                      • Más de 15 unidades: <b>S/ 1.00</b> c/u<br>
+                      (Socios tienen 5 o 10 etiquetas gratis en su plan anual).
+                    </span>
+                  </span>
+                </div>
+                <div class="text-[11px] text-zinc-400">S/ 1.50 c/u (S/ 1.00 en +15u)</div>
+              </div>
+            </label>
+
+            <!-- Caja Brandeada -->
+            <label class="flex items-start gap-2.5 p-3 rounded-xl bg-zinc-900/70 border border-zinc-800 cursor-pointer hover:border-zinc-700 transition">
+              <input id="optBox" type="checkbox" class="mt-0.5 accent-purple-500 w-4 h-4" />
+              <div class="flex-1">
+                <div class="font-semibold text-zinc-200 flex items-center">
+                  Caja Brandeada con tu Marca
+                  <span class="tip-wrap" tabindex="0">
+                    <span class="tip-icon">i</span>
+                    <span class="tip-box tip-right">
+                      <strong>Packaging (Pág. 18):</strong> Caja personalizada con el logo de NKPD a <b>S/ 3.00</b> por unidad (adicional a las 5 o 10 cajas incluidas en membresía de socio).
+                    </span>
+                  </span>
+                </div>
+                <div class="text-[11px] text-zinc-400">+S/ 3.00 por pieza</div>
+              </div>
+            </label>
+
+            <!-- Embolsado + Armado Film -->
+            <div class="p-3 rounded-xl bg-zinc-900/70 border border-zinc-800 space-y-2">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input id="optBag" type="checkbox" class="accent-purple-500 w-4 h-4" />
+                <span class="font-semibold text-zinc-200">Embolsado individual (+S/ 0.30)</span>
+                <span class="tip-wrap" tabindex="0">
+                  <span class="tip-icon">i</span>
+                  <span class="tip-box tip-left">
+                    Las prendas se entregan limpias y planchadas; el embolsado individual cuesta <b>S/ 0.30</b> por prenda (Pág. 12).
+                  </span>
+                </span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input id="optFilmSetup" type="checkbox" class="accent-purple-500 w-4 h-4" />
+                <span class="font-semibold text-zinc-200">Armado metro DTF (+S/ 2.50 lote)</span>
+                <span class="tip-wrap" tabindex="0">
+                  <span class="tip-icon">i</span>
+                  <span class="tip-box tip-left">
+                    <strong>Regla DTF (Pág. 10):</strong> Si no envías tu archivo ya armado por metro lineal listo para imprimir, Next Palette cobra <b>S/ 2.50</b> por armado en el film.
+                  </span>
+                </span>
+              </label>
+            </div>
+          </div>
+
+          <!-- IGV Toggle -->
+          <div class="pt-2 flex items-center justify-between border-t border-zinc-800/80">
+            <label class="flex items-center gap-2 text-xs text-zinc-300 cursor-pointer">
+              <input id="optIGV" type="checkbox" class="accent-purple-500 w-4 h-4" />
+              <span>Incluir <strong>IGV (18%)</strong> (Precios de catálogo no incluyen IGV)</span>
+              <span class="tip-wrap" tabindex="0">
+                <span class="tip-icon">i</span>
+                <span class="tip-box tip-right">
+                  Todos los precios publicados en el catálogo Next Palette son netos sin impuestos. Activa esta casilla si necesitas factura con el <b>18% de IGV</b> en Perú.
+                </span>
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Paso 4: Delivery / Logística -->
+        <div class="glass-card rounded-2xl p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center">
+              <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Paso 4 · Delivery / Envío (S/ 10 – S/ 14)</span>
+              <span class="tip-wrap" tabindex="0">
+                <span class="tip-icon">i</span>
+                <span class="tip-box tip-right">
+                  <strong>Logística Lima Metropolitana (NKPD):</strong> Rango operativo entre S/ 10.00 y S/ 14.00 según distrito. Puedes elegir si el envío se prorratea entre todo el lote o si se suma íntegro a cada pieza POD.
+                </span>
+              </span>
+            </div>
+            <span id="deliveryDisplayBadge" class="text-xs font-mono-num font-bold text-amber-300">S/ 12.00</span>
+          </div>
+
+          <div class="flex flex-wrap gap-1.5" id="deliveryPresets">
+            <button type="button" data-del="0" class="del-preset px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 hover:border-purple-500 text-[11px] font-medium transition">Recojo Taller (S/ 0)</button>
+            <button type="button" data-del="10" class="del-preset px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 hover:border-purple-500 text-[11px] font-medium transition">Zona 1 Base (S/ 10)</button>
+            <button type="button" data-del="12" class="del-preset px-2.5 py-1.5 rounded-lg bg-purple-600/30 border border-purple-500 text-[11px] font-semibold transition">Zona 2 Media (S/ 12)</button>
+            <button type="button" data-del="14" class="del-preset px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 hover:border-purple-500 text-[11px] font-medium transition">Zona 3 Ext. (S/ 14)</button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+            <div class="sm:col-span-8 flex items-center gap-3">
+              <span class="text-[11px] font-mono-num text-zinc-400">S/ 10</span>
+              <input id="deliveryRange" type="range" min="10" max="14" step="0.5" value="12" class="w-full accent-purple-500 cursor-pointer" />
+              <span class="text-[11px] font-mono-num text-zinc-400">S/ 14</span>
+            </div>
+            <div class="sm:col-span-4 flex items-center gap-1.5">
+              <span class="text-xs text-zinc-400">S/</span>
+              <input id="deliveryInput" type="number" min="0" max="200" step="0.5" value="12"
+                     class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-2.5 py-1.5 text-xs font-mono-num font-bold text-amber-300 text-right focus:outline-none focus:border-purple-500" />
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-4 pt-1 text-xs">
+            <label class="flex items-center gap-1.5 cursor-pointer">
+              <input type="radio" name="deliveryMode" value="lote" checked class="accent-purple-500" />
+              <span>Prorratear en todo el pedido (1 envío para el lote)</span>
+              <span class="tip-wrap" tabindex="0">
+                <span class="tip-icon">i</span>
+                <span class="tip-box tip-right">
+                  Divide el costo del motorizado entre la cantidad de prendas del pedido (ej. S/ 12 ÷ 4 polos = S/ 3.00 de envío por polo).
+                </span>
+              </span>
+            </label>
+            <label class="flex items-center gap-1.5 cursor-pointer">
+              <input type="radio" name="deliveryMode" value="pieza" class="accent-purple-500" />
+              <span>Envío individual por cada pieza (Dropshipping POD)</span>
+              <span class="tip-wrap" tabindex="0">
+                <span class="tip-icon">i</span>
+                <span class="tip-box tip-left">
+                  Ideal cuando cada camiseta del lote va a un cliente final distinto en Lima: suma los S/ 10–14 completos al costo unitario de cada pieza.
+                </span>
+              </span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Columna Derecha: Resultado por Pieza, Simulador PVP y Carrito -->
+      <div class="lg:col-span-5">
+        <div class="sticky top-24 space-y-5">
+
+          <!-- Tarjeta Principal de Costo -->
+          <div class="glass-card rounded-2xl p-5 border-purple-500/40 shadow-xl">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xs font-bold uppercase tracking-wider text-purple-300 flex items-center">
+                Costo Total de Elaboración por Pieza
+                <span class="tip-wrap" tabindex="0">
+                  <span class="tip-icon">i</span>
+                  <span class="tip-box tip-left">
+                    Costo real puesto en manos del cliente: incluye prenda + estampado + adicionales técnicos/branding + IGV (si aplica) + proporción de delivery.
+                  </span>
+                </span>
+              </span>
+              <span id="appliedScaleTag" class="text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">Escala: 1 uni</span>
+            </div>
+
+            <div class="my-3">
+              <div id="unitCostMain" class="text-3xl sm:text-4xl font-extrabold font-mono-num text-white tracking-tight">S/ 48.00</div>
+              <div id="unitCostSub" class="text-xs text-zinc-400 mt-1">Equivalente: $ 12.80 USD (T.C. S/ 3.75)</div>
+            </div>
+
+            <!-- Desglose línea por línea -->
+            <div id="breakdownList" class="space-y-1.5 text-xs border-t border-zinc-800 pt-3 mt-3"></div>
+
+            <div class="mt-4 pt-3 border-t border-zinc-800 flex items-center justify-between gap-2">
+              <div>
+                <div class="text-[11px] text-zinc-400">Total del Lote (<span id="totalQtyLabel">1</span> pza)</div>
+                <div id="batchCostMain" class="text-lg font-extrabold font-mono-num text-amber-300">S/ 48.00</div>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" id="copyQuoteBtn" class="px-3 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-200 border border-zinc-700 transition">
+                  Copiar
+                </button>
+                <button type="button" id="addQuoteBtn" class="px-4 py-2.5 rounded-xl gradient-brand text-xs font-bold text-white shadow-lg hover:opacity-95 transition">
+                  + Agregar a Cotización
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Simulador de Rentabilidad NKPD -->
+          <div class="glass-card rounded-2xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center">
+                Simulador de Margen & PVP NKPD
+                <span class="tip-wrap" tabindex="0">
+                  <span class="tip-icon">i</span>
+                  <span class="tip-box tip-left">
+                    Calcula cuánto ganas limpiamente por cada camiseta vendida tras restar el costo de Next Palette, el delivery y tus gastos de publicidad (Meta/TikTok Ads) o pasarela de pago.
+                  </span>
+                </span>
+              </span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="flex items-center text-[11px] text-zinc-400 mb-1">
+                  Tu Precio Venta (PVP S/)
+                  <span class="tip-wrap" tabindex="0">
+                    <span class="tip-icon">i</span>
+                    <span class="tip-box tip-right">
+                      Precio final al que vendes la camiseta en tu tienda NKPD (en Soles).
+                    </span>
+                  </span>
+                </label>
+                <input id="pvpInput" type="number" step="1" min="0" value="79"
+                       class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm font-mono-num font-bold text-white focus:outline-none focus:border-emerald-500" />
+              </div>
+              <div>
+                <label class="flex items-center text-[11px] text-zinc-400 mb-1">
+                  Ads / Pasarela por pza (S/)
+                  <span class="tip-wrap" tabindex="0">
+                    <span class="tip-icon">i</span>
+                    <span class="tip-box tip-left">
+                      Costo estimado de adquisición por cliente (CPA en anuncios) + comisión de pasarela (Culqi, MercadoPago, Izipay ~4%).
+                    </span>
+                  </span>
+                </label>
+                <input id="adsInput" type="number" step="0.5" min="0" value="8"
+                       class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm font-mono-num font-bold text-white focus:outline-none focus:border-emerald-500" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 pt-1">
+              <div class="p-3 rounded-xl bg-zinc-900/90 border border-zinc-800">
+                <div class="text-[11px] text-zinc-400">Ganancia Neta / Pieza</div>
+                <div id="netProfitDisplay" class="text-base font-extrabold font-mono-num text-emerald-400 mt-0.5">S/ 23.00</div>
+              </div>
+              <div class="p-3 rounded-xl bg-zinc-900/90 border border-zinc-800">
+                <div class="text-[11px] text-zinc-400">Margen Neto (%)</div>
+                <div id="netMarginDisplay" class="text-base font-extrabold font-mono-num text-emerald-400 mt-0.5">29.1%</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Lista de Cotización Consolidada -->
+          <div class="glass-card rounded-2xl p-5">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-bold uppercase tracking-wider text-zinc-300 flex items-center">
+                Cotización Consolidada (Colección / Pedido)
+                <span class="tip-wrap" tabindex="0">
+                  <span class="tip-icon">i</span>
+                  <span class="tip-box tip-left">
+                    Acumula varios modelos (ej. Polo Oversize + Polera Hoodie + Gorra) para calcular el presupuesto total de tu lanzamiento o pedido mixto.
+                  </span>
+                </span>
+              </span>
+              <button type="button" id="clearQuoteBtn" class="text-[11px] text-rose-400 hover:underline">Limpiar</button>
+            </div>
+            <div id="quoteCartList" class="space-y-2 text-xs text-zinc-400 max-h-56 overflow-y-auto pr-1">
+              <p class="italic text-zinc-500">Aún no agregas ítems. Configura una pieza y haz clic en "+ Agregar a Cotización".</p>
+            </div>
+            <div id="quoteCartFooter" class="hidden mt-3 pt-3 border-t border-zinc-800 flex items-center justify-between">
+              <span class="text-xs font-semibold text-zinc-300">Total Consolidado:</span>
+              <span id="quoteCartTotal" class="text-base font-extrabold font-mono-num text-white">S/ 0.00</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: BASE DE DATOS MAESTRA ==================== -->
+    <section id="tab-db" class="hidden space-y-4">
+      <div class="glass-card rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 class="font-bold text-base text-white flex items-center">
+            Base de Datos Estructurada — Catálogo Next Palette Perú
+            <span class="tip-wrap" tabindex="0">
+              <span class="tip-icon">i</span>
+              <span class="tip-box tip-right">
+                Tabla normalizada con todos los SKUs extraídos de las 18 páginas del catálogo. Exporta en CSV para Excel o JSON para tu backend NKPD.
+              </span>
+            </span>
+          </h2>
+          <p class="text-xs text-zinc-400">Todos los precios en Soles (PEN) y su conversión automática a Dólares (USD)</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="dbSearch" type="text" placeholder="Buscar modelo, tamaño, DTG, DTF..."
+                 class="bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-purple-500" />
+          <button type="button" id="exportCsvBtn" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white transition">
+            Descargar CSV
+          </button>
+          <button type="button" id="exportJsonBtn" class="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-xs font-bold text-white transition">
+            Descargar JSON
+          </button>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-2xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-zinc-900/90 border-b border-zinc-800 text-zinc-300">
+                <th class="p-3">Categoría</th>
+                <th class="p-3">Modelo</th>
+                <th class="p-3">Tamaño / Variante</th>
+                <th class="p-3">1 uni</th>
+                <th class="p-3">4 uni</th>
+                <th class="p-3">6 uni</th>
+                <th class="p-3">12 uni</th>
+                <th class="p-3">18+ uni</th>
+                <th class="p-3 text-amber-300">Socio Std</th>
+                <th class="p-3 text-emerald-300">Socio Prem</th>
+              </tr>
+            </thead>
+            <tbody id="dbTableBody" class="divide-y divide-zinc-800/70"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: TALLERO TÉCNICO ==================== -->
+    <section id="tab-sizes" class="hidden space-y-5">
+      <div class="glass-card rounded-2xl p-5">
+        <h2 class="font-bold text-base text-white mb-1 flex items-center">
+          Tallero Oficial de Polos y Poleras (Páginas 13 y 14 del PDF)
+          <span class="tip-wrap" tabindex="0">
+            <span class="tip-icon">i</span>
+            <span class="tip-box tip-right">
+              Medidas expresadas en centímetros (cm) tomadas sobre prenda plana. Úsalas para publicar la guía de tallas en tu tienda NKPD.
+            </span>
+          </span>
+        </h2>
+        <p class="text-xs text-zinc-400 mb-4">Medidas en centímetros (cm): Largo × Ancho Pecho × Hombro × Largo Manga</p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5" id="sizeChartsContainer"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: REGLAS PLAN SOCIOS ==================== -->
+    <section id="tab-plans" class="hidden space-y-5">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="glass-card rounded-2xl p-5 border-amber-500/40">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-bold text-base text-amber-300">Socio Standard — S/ 100 / año</h3>
+            <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-200 font-semibold">Disponible</span>
+          </div>
+          <ul class="space-y-2 text-xs text-zinc-300 list-disc pl-4">
+            <li><strong>Precios exclusivos desde 1 sola unidad</strong> sin mínimos de compra.</li>
+            <li><strong>Marca Blanca:</strong> Producción, estampado y empaquetado bajo tu marca NKPD.</li>
+            <li><strong>Entregas rápidas (1 a 3 días hábiles):</strong> Aplica para polos (1 a 5 unidades) tras reserva con 50% y envío de PNG.</li>
+            <li><strong>5 Cajas brandeadas gratis</strong> (luego S/ 3.00 c/u, no acumulables por mes).</li>
+            <li><strong>5 Etiquetas personalizadas gratis</strong> (desde la 6ta: S/ 1.50 c/u; en +15 uni: S/ 1.00 c/u).</li>
+            <li><strong>Edición opcional:</strong> Semitonos y retirado de fondos solicitado con anticipación.</li>
+          </ul>
+        </div>
+
+        <div class="glass-card rounded-2xl p-5 border-emerald-500/40">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-bold text-base text-emerald-300">Socio Premium — S/ 250 / año</h3>
+            <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 font-semibold">Agotado en Catálogo</span>
+          </div>
+          <ul class="space-y-2 text-xs text-zinc-300 list-disc pl-4">
+            <li><strong>Tarifa mínima del catálogo desde 1 unidad.</strong></li>
+            <li><strong>Despacho el mismo día:</strong> Pedidos de polos confirmados con 50% y PNG hasta las 12:00 p.m. se despachan hasta las 7:00 p.m.</li>
+            <li><strong>10 Cajas brandeadas gratis</strong> (luego S/ 3.00 c/u).</li>
+            <li><strong>10 Etiquetas personalizadas gratis</strong> (desde la 11va: S/ 1.50 c/u; +15 uni: S/ 1.00 c/u).</li>
+            <li><strong>Prioridad total en cola de producción</strong> en temporadas de alta demanda.</li>
+            <li><strong>Condición de vigencia:</strong> La membresía se pierde si no se realiza ninguna compra durante más de 2 meses consecutivos.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // ==================== BASE DE DATOS COMPLETA DEL CATÁLOGO (18 PÁGINAS) ====================
+    const CATALOG_DATA = [
+      // 1. SERVICIO ESTAMPADO DTG SOLO (Pág. 2 y 3)
+      { cat: "Servicio Estampado DTG (Solo impresión)", model: "DTG sobre Prenda Blanca", variant: "A8 (3×10 cm)", scales: {1:8, 2:7, 4:6.5, 6:6, 12:5.5}, std: 6, prem: 5, note: "Cliente provee prenda blanca 100% algodón. +18 uni se cotiza." },
+      { cat: "Servicio Estampado DTG (Solo impresión)", model: "DTG sobre Prenda Blanca", variant: "A7 (7×10.5 cm)", scales: {1:9, 2:8, 4:7.5, 6:7.2, 12:7}, std: 7, prem: 6, note: "Ideal para logo en pecho. +18 uni se cotiza." },
+      { cat: "Servicio Estampado DTG (Solo impresión)", model: "DTG sobre Prenda Blanca", variant: "A5 (15×21 cm)", scales: {1:13, 2:12.5, 4:12, 6:11.5, 12:11.2}, std: 12, prem: 11, note: "Formato mediano. +18 uni se cotiza." },
+      { cat: "Servicio Estampado DTG (Solo impresión)", model: "DTG sobre Prenda Blanca", variant: "A4 (21×30 cm)", scales: {1:16, 2:16, 4:15, 6:14, 12:13.5}, std: 14.5, prem: 13, note: "Estándar frontal. +18 uni se cotiza." },
+      { cat: "Servicio Estampado DTG (Solo impresión)", model: "DTG sobre Prenda Blanca", variant: "A4 Plus (31×31 cm)", scales: {1:18, 2:17, 4:16, 6:15, 12:14.5}, std: 15, prem: 14, note: "Formato cuadrado amplio." },
+      { cat: "Servicio Estampado DTG (Solo impresión)", model: "DTG sobre Prenda Blanca", variant: "A3 (30×42 cm)", scales: {1:19, 2:18, 4:17, 6:16, 12:15}, std: 16, prem: 15, note: "Gran formato frontal o espalda." },
+      { cat: "Servicio Estampado DTG (Solo impresión)", model: "DTG sobre Prenda Blanca", variant: "A3 Plus (32×45 cm)", scales: {1:20, 2:19, 4:18, 6:17, 12:16}, std: 17, prem: 16, note: "Máximo formato DTG sobre blanco." },
+
+      { cat: "Servicio Estampado DTG (Solo impresión)", model: "DTG sobre Prenda Oscura / Color", variant: "A8 (3×10 cm)", scales: {1:9, 2:8, 4:7, 6:6, 12:5.5}, std: 6, prem: 5, note: "Incluye base de tinta blanca DTG." },
+      { cat: "Servicio Estampado DTG (Solo impresión)", model: "DTG sobre Prenda Oscura / Color", variant: "A7 (7×10.5 cm)", scales: {1:10, 2:9.5, 4:8.5, 6:7.8, 12:7.6}, std: 8, prem: 7, note: "Incluye base de tinta blanca DTG." },
+      { cat: "Servicio Estampado DTG (Solo impresión)", model: "DTG sobre Prenda Oscura / Color", variant: "A5 (15×21 cm)", scales: {1:15, 2:14, 4:13, 6:12, 12:10.7}, std: 13, prem: 12, note: "Incluye base de tinta blanca DTG." },
+      { cat: "Servicio Estampado DTG (Solo impresión)", model: "DTG sobre Prenda Oscura / Color", variant: "A4 (21×30 cm)", scales: {1:18, 2:17, 4:16, 6:15, 12:14.5}, std: 15, prem: 14, note: "Incluye base de tinta blanca DTG." },
+      { cat: "Servicio Estampado DTG (Solo impresión)", model: "DTG sobre Prenda Oscura / Color", variant: "A4 Plus (31×31 cm)", scales: {1:20, 2:18, 4:17.6, 6:16.8, 12:16}, std: 17.5, prem: 16.5, note: "Incluye base de tinta blanca DTG." },
+      { cat: "Servicio Estampado DTG (Solo impresión)", model: "DTG sobre Prenda Oscura / Color", variant: "A3 (30×42 cm)", scales: {1:23, 2:18.5, 4:18, 6:17.5, 12:16.5}, std: 18, prem: 17, note: "Incluye base de tinta blanca DTG." },
+      { cat: "Servicio Estampado DTG (Solo impresión)", model: "DTG sobre Prenda Oscura / Color", variant: "A3 Plus (32×45 cm)", scales: {1:25, 2:20, 4:19, 6:18.5, 12:17.5}, std: 18, prem: 17, note: "Máximo formato sobre prenda oscura." },
+
+      // 2. POLOS + ESTAMPADO DTG (Pág. 4 a 8)
+      { cat: "Polos + Estampado DTG (Prenda incluida)", model: "Polo Clásico Blanco (Algodón Peinado)", variant: "1 Lado · A7", scales: {1:29, 2:28, 4:24.5, 6:23.2, 12:22, 18:21.3}, std: 21.5, prem: 21, note: "100% algodón peinado, tacto cero. +30 uni se cotiza." },
+      { cat: "Polos + Estampado DTG (Prenda incluida)", model: "Polo Clásico Blanco (Algodón Peinado)", variant: "1 Lado · A5", scales: {1:33, 2:32.5, 4:29, 6:27.5, 12:26.2, 18:24.5}, std: 26.5, prem: 26, note: "100% algodón peinado, tacto cero." },
+      { cat: "Polos + Estampado DTG (Prenda incluida)", model: "Polo Clásico Blanco (Algodón Peinado)", variant: "1 Lado · A4", scales: {1:36, 2:36, 4:32, 6:30, 12:28.5, 18:27.5}, std: 29, prem: 28, note: "100% algodón peinado, tacto cero." },
+      { cat: "Polos + Estampado DTG (Prenda incluida)", model: "Polo Clásico Blanco (Algodón Peinado)", variant: "1 Lado · A4 Plus", scales: {1:38, 2:37, 4:33, 6:31, 12:29.5, 18:28}, std: 29.5, prem: 29.5, note: "100% algodón peinado." },
+      { cat: "Polos + Estampado DTG (Prenda incluida)", model: "Polo Clásico Blanco (Algodón Peinado)", variant: "1 Lado · A3", scales: {1:39, 2:38, 4:34, 6:32, 12:30, 18:28.5}, std: 30.5, prem: 30, note: "100% algodón peinado." },
+      { cat: "Polos + Estampado DTG (Prenda incluida)", model: "Polo Clásico Blanco (Algodón Peinado)", variant: "1 Lado · A3 Plus", scales: {1:40, 2:39, 4:35, 6:33, 12:31, 18:29.5}, std: 31.5, prem: 31, note: "100% algodón peinado." },
+      { cat: "Polos + Estampado DTG (Prenda incluida)", model: "Polo Clásico Blanco (Algodón Peinado)", variant: "Ambos Lados · A7 + A4", scales: {1:44, 2:42.5, 4:38.2, 6:36.5, 12:34.8, 18:33}, std: 36, prem: 34.5, note: "Pecho A7 + Espalda A4." },
+      { cat: "Polos + Estampado DTG (Prenda incluida)", model: "Polo Clásico Blanco (Algodón Peinado)", variant: "Ambos Lados · A7 + A3", scales: {1:46, 2:44.5, 4:40.2, 6:38, 12:35.8, 18:34}, std: 37.5, prem: 36, note: "Pecho A7 + Espalda A3." },
+      { cat: "Polos + Estampado DTG (Prenda incluida)", model: "Polo Clásico Blanco (Algodón Peinado)", variant: "Ambos Lados · A4 + A3", scales: {1:54, 2:52, 4:47, 6:44.5, 12:42, 18:39.5}, std: 45, prem: 43.5, note: "Frente A4 + Espalda A3." },
+      { cat: "Polos + Estampado DTG (Prenda incluida)", model: "Polo Clásico Blanco (Algodón Peinado)", variant: "Ambos Lados · A3 + A3", scales: {1:56, 2:54, 4:49, 6:46, 12:43, 18:40.5}, std: 46.5, prem: 45, note: "Doble formato grande A3." },
+
+      { cat: "Polos + Estampado DTG (Prenda incluida)", model: "Polo Clásico de Color (100% Algodón)", variant: "1 Lado · A7", scales: {1:30, 2:29.5, 4:25.5, 6:23.8, 12:22.6, 18:21.9}, std: 22, prem: 21, note: "Prenda oscura/color. Diseños cuadrados claros suman base blanca." },
+      { cat: "Polos + Estampado DTG (Prenda incluida)", model: "Polo Clásico de Color (100% Algodón)", variant: "1 Lado · A5", scales: {1:35, 2:34, 4:30, 6:28, 12:25.7, 18:24.1}, std: 27.5, prem: 27, note: "Prenda oscura/color." },
+      { cat: "Polos + Estampado DTG (Prenda incluida)", model: "Polo Clásico de Color (100% Algodón)", variant: "1 Lado · A4", scales: {1:38, 2:37, 4:33, 6:31, 12:29.5, 18:28.5}, std: 29.5, prem: 29, note: "Prenda oscura/color." },
+      { cat: "Polos + Estampado DTG (Prenda incluida)", model: "Polo Clásico de Color (100% Algodón)", variant: "1 Lado · A4 Plus", scales: {1:40, 2:38, 4:34.6, 6:32.8, 12:31, 18:29}, std: 32, prem: 31.5, note: "Prenda oscura/color." },
+      { cat: "Polos + Estampado DTG (Prenda incluida)", model: "Polo Clásico de Color (100% Algodón)", variant: "1 Lado · A3", scales: {1:43, 2:38.5, 4:35, 6:33.5, 12:31.5, 18:30}, std: 32.5, prem: 32, note: "Prenda oscura/color." },
+      { cat: "Polos + Estampado DTG (Prenda incluida)", model: "Polo Clásico de Color (100% Algodón)", variant: "1 Lado · A3 Plus", scales: {1:45, 2:40, 4:36, 6:34.5, 12:32.5, 18:31}, std: 33, prem: 32, note: "Prenda oscura/color." },
+      { cat: "Polos + Estampado DTG (Prenda incluida)", model: "Polo Clásico de Color (100% Algodón)", variant: "Ambos Lados · A7 + A4", scales: {1:46.5, 2:44.5, 4:39.8, 6:38.1, 12:36.4, 18:35}, std: 37.5, prem: 36, note: "Pecho A7 + Espalda A4." },
+      { cat: "Polos + Estampado DTG (Prenda incluida)", model: "Polo Clásico de Color (100% Algodón)", variant: "Ambos Lados · A7 + A3", scales: {1:48, 2:46.5, 4:42.3, 6:40.1, 12:37.9, 18:36.5}, std: 40.5, prem: 39, note: "Pecho A7 + Espalda A3." },
+      { cat: "Polos + Estampado DTG (Prenda incluida)", model: "Polo Clásico de Color (100% Algodón)", variant: "Ambos Lados · A4 + A3", scales: {1:55.5, 2:54, 4:49.5, 6:47, 12:44.5, 18:43}, std: 47.5, prem: 46, note: "Frente A4 + Espalda A3." },
+      { cat: "Polos + Estampado DTG (Prenda incluida)", model: "Polo Clásico de Color (100% Algodón)", variant: "Ambos Lados · A3 + A3", scales: {1:57, 2:56, 4:52, 6:49, 12:46, 18:44.5}, std: 50.5, prem: 49, note: "Doble formato grande A3." },
+
+      { cat: "Polos + Estampado DTG (Prenda incluida)", model: "Polo Oversize (Corte Streetwear)", variant: "1 Lado · A7", scales: {1:35, 2:32.5, 4:30.5, 6:28.8, 12:27.6, 18:26.4}, std: 25, prem: 23, note: "Corte amplio hombro caído." },
+      { cat: "Polos + Estampado DTG (Prenda incluida)", model: "Polo Oversize (Corte Streetwear)", variant: "1 Lado · A5", scales: {1:40, 2:37, 4:35, 6:33, 12:30.7, 18:28.6}, std: 30, prem: 28, note: "Corte amplio hombro caído." },
+      { cat: "Polos + Estampado DTG (Prenda incluida)", model: "Polo Oversize (Corte Streetwear)", variant: "1 Lado · A4", scales: {1:43, 2:40, 4:38, 6:36, 12:34.5, 18:33}, std: 32, prem: 30, note: "Corte amplio hombro caído." },
+      { cat: "Polos + Estampado DTG (Prenda incluida)", model: "Polo Oversize (Corte Streetwear)", variant: "1 Lado · A3", scales: {1:48, 2:41.5, 4:40, 6:38.5, 12:36.5, 18:34.5}, std: 35, prem: 33, note: "Best-seller NKPD streetwear." },
+      { cat: "Polos + Estampado DTG (Prenda incluida)", model: "Polo Oversize (Corte Streetwear)", variant: "Ambos Lados · A7 + A4", scales: {1:51.5, 2:47.5, 4:44.8, 6:43.1, 12:41.4, 18:39.5}, std: 40, prem: 37, note: "Pecho A7 + Espalda A4." },
+      { cat: "Polos + Estampado DTG (Prenda incluida)", model: "Polo Oversize (Corte Streetwear)", variant: "Ambos Lados · A7 + A3", scales: {1:53, 2:49.5, 4:47.3, 6:45.1, 12:42.9, 18:41}, std: 43, prem: 40, note: "Pecho A7 + Espalda A3." },
+      { cat: "Polos + Estampado DTG (Prenda incluida)", model: "Polo Oversize (Corte Streetwear)", variant: "Ambos Lados · A4 + A3", scales: {1:60.5, 2:57, 4:54.5, 6:52, 12:49.5, 18:47.5}, std: 50, prem: 47, note: "Frente A4 + Espalda A3." },
+      { cat: "Polos + Estampado DTG (Prenda incluida)", model: "Polo Oversize (Corte Streetwear)", variant: "Ambos Lados · A3 + A3", scales: {1:62, 2:59, 4:57, 6:54, 12:51, 18:49}, std: 53, prem: 50, note: "Máximo impacto visual doble cara." },
+
+      { cat: "Polos + Estampado DTG (Prenda incluida)", model: "Polo Clásico Acid Washed (Lavado Industrial)", variant: "1 Lado · A7", scales: {1:35, 2:32.5, 4:30.5, 6:28.8, 12:27.6, 18:26.4}, std: 25, prem: 23, note: "Teñido lavado ácido vintage." },
+      { cat: "Polos + Estampado DTG (Prenda incluida)", model: "Polo Clásico Acid Washed (Lavado Industrial)", variant: "1 Lado · A5", scales: {1:40, 2:37, 4:35, 6:33, 12:30.7, 18:28.6}, std: 30, prem: 28, note: "Teñido lavado ácido vintage." },
+      { cat: "Polos + Estampado DTG (Prenda incluida)", model: "Polo Clásico Acid Washed (Lavado Industrial)", variant: "1 Lado · A4", scales: {1:43, 2:40, 4:38, 6:36, 12:34.5, 18:33}, std: 32, prem: 30, note: "Teñido lavado ácido vintage." },
+      { cat: "Polos + Estampado DTG (Prenda incluida)", model: "Polo Clásico Acid Washed (Lavado Industrial)", variant: "1 Lado · A4 Plus", scales: {1:45, 2:41, 4:39.6, 6:37.8, 12:36, 18:33.5}, std: 34.5, prem: 33.5, note: "Teñido lavado ácido vintage." },
+      { cat: "Polos + Estampado DTG (Prenda incluida)", model: "Polo Clásico Acid Washed (Lavado Industrial)", variant: "1 Lado · A3", scales: {1:48, 2:41.5, 4:40, 6:38.5, 12:36.5, 18:34.5}, std: 35, prem: 33, note: "Teñido lavado ácido vintage." },
+      { cat: "Polos + Estampado DTG (Prenda incluida)", model: "Polo Clásico Acid Washed (Lavado Industrial)", variant: "1 Lado · A3 Plus", scales: {1:50, 2:43, 4:41, 6:39.5, 12:37.5, 18:35.5}, std: 35.5, prem: 33, note: "Teñido lavado ácido vintage." },
+      { cat: "Polos + Estampado DTG (Prenda incluida)", model: "Polo Clásico Acid Washed (Lavado Industrial)", variant: "Ambos Lados · A7 + A4", scales: {1:51.5, 2:47.5, 4:44.8, 6:43.1, 12:41.4, 18:39}, std: 40, prem: 37, note: "Pecho A7 + Espalda A4." },
+      { cat: "Polos + Estampado DTG (Prenda incluida)", model: "Polo Clásico Acid Washed (Lavado Industrial)", variant: "Ambos Lados · A7 + A3", scales: {1:53, 2:49.5, 4:47.3, 6:45.1, 12:42.9, 18:41}, std: 43, prem: 40, note: "Pecho A7 + Espalda A3." },
+      { cat: "Polos + Estampado DTG (Prenda incluida)", model: "Polo Clásico Acid Washed (Lavado Industrial)", variant: "Ambos Lados · A4 + A3", scales: {1:60.5, 2:57, 4:54.5, 6:52, 12:49.5, 18:47.5}, std: 50, prem: 47, note: "Frente A4 + Espalda A3." },
+      { cat: "Polos + Estampado DTG (Prenda incluida)", model: "Polo Clásico Acid Washed (Lavado Industrial)", variant: "Ambos Lados · A3 + A3", scales: {1:62, 2:59, 4:57, 6:54, 12:51, 18:49}, std: 53, prem: 50, note: "Doble formato grande A3." },
+
+      { cat: "Polos + Estampado DTG (Prenda incluida)", model: "Polo Oversize Acid Washed (Premium Vintage)", variant: "1 Lado · A7", scales: {1:40, 2:37.5, 4:35.5, 6:33.8, 12:32.6, 18:31.4, 30:30}, std: 30, prem: 28, note: "Gama alta NKPD. Escala hasta 30 uni." },
+      { cat: "Polos + Estampado DTG (Prenda incluida)", model: "Polo Oversize Acid Washed (Premium Vintage)", variant: "1 Lado · A5", scales: {1:45, 2:42, 4:40, 6:38, 12:35.7, 18:33.6, 30:34}, std: 35, prem: 33, note: "Gama alta NKPD." },
+      { cat: "Polos + Estampado DTG (Prenda incluida)", model: "Polo Oversize Acid Washed (Premium Vintage)", variant: "1 Lado · A4", scales: {1:48, 2:45, 4:43, 6:41, 12:39.5, 18:38, 30:35}, std: 37, prem: 35, note: "Gama alta NKPD." },
+      { cat: "Polos + Estampado DTG (Prenda incluida)", model: "Polo Oversize Acid Washed (Premium Vintage)", variant: "1 Lado · A3", scales: {1:53, 2:46.5, 4:45, 6:43.5, 12:41.5, 18:39.5, 30:38}, std: 40, prem: 38, note: "Gama alta NKPD." },
+      { cat: "Polos + Estampado DTG (Prenda incluida)", model: "Polo Oversize Acid Washed (Premium Vintage)", variant: "Ambos Lados · A7 + A4", scales: {1:56.5, 2:52.5, 4:49.8, 6:48.1, 12:46.4, 18:44.5, 30:41, 50:38, 100:36}, std: 45, prem: 42, note: "Escala mayorista hasta 100 uni." },
+      { cat: "Polos + Estampado DTG (Prenda incluida)", model: "Polo Oversize Acid Washed (Premium Vintage)", variant: "Ambos Lados · A7 + A3", scales: {1:58, 2:54.5, 4:52.3, 6:50.1, 12:47.9, 18:46, 30:42, 50:40, 100:39}, std: 48, prem: 45, note: "Escala mayorista hasta 100 uni." },
+      { cat: "Polos + Estampado DTG (Prenda incluida)", model: "Polo Oversize Acid Washed (Premium Vintage)", variant: "Ambos Lados · A4 + A3", scales: {1:65.5, 2:62, 4:59.5, 6:57, 12:54.5, 18:52.5, 30:48, 50:45, 100:44}, std: 55, prem: 52, note: "Escala mayorista hasta 100 uni." },
+      { cat: "Polos + Estampado DTG (Prenda incluida)", model: "Polo Oversize Acid Washed (Premium Vintage)", variant: "Ambos Lados · A3 + A3", scales: {1:67, 2:64, 4:62, 6:59, 12:56, 18:54, 30:50, 50:47, 100:46}, std: 58, prem: 55, note: "Escala mayorista hasta 100 uni." },
+
+      // 3. POLERAS FRANELA 20/1 (Pág. 9)
+      { cat: "Poleras + Estampado DTG/DTF", model: "Polera Franela Algodón 20/1 (Crewneck / Hoodie)", variant: "1 Lado · A7", scales: {1:52, 2:51.5, 4:50.5, 6:49.8, 12:49.6, 18:49.4}, std: 49.5, prem: 48.5, note: "100% Franela Algodón compactado 20/1." },
+      { cat: "Poleras + Estampado DTG/DTF", model: "Polera Franela Algodón 20/1 (Crewneck / Hoodie)", variant: "1 Lado · A5", scales: {1:57, 2:56, 4:55, 6:54, 12:52.7, 18:51.6}, std: 54.5, prem: 53.5, note: "100% Franela Algodón compactado 20/1." },
+      { cat: "Poleras + Estampado DTG/DTF", model: "Polera Franela Algodón 20/1 (Crewneck / Hoodie)", variant: "1 Lado · A4", scales: {1:60, 2:59, 4:58, 6:57, 12:56.5, 18:56}, std: 56.5, prem: 55.5, note: "100% Franela Algodón compactado 20/1." },
+      { cat: "Poleras + Estampado DTG/DTF", model: "Polera Franela Algodón 20/1 (Crewneck / Hoodie)", variant: "1 Lado · A4 Plus", scales: {1:62, 2:60, 4:59.6, 6:58.8, 12:58, 18:56.8}, std: 59, prem: 58, note: "100% Franela Algodón compactado 20/1." },
+      { cat: "Poleras + Estampado DTG/DTF", model: "Polera Franela Algodón 20/1 (Crewneck / Hoodie)", variant: "1 Lado · A3", scales: {1:65, 2:60.5, 4:60, 6:59.5, 12:58.5, 18:57.5}, std: 59.5, prem: 58.5, note: "100% Franela Algodón compactado 20/1." },
+      { cat: "Poleras + Estampado DTG/DTF", model: "Polera Franela Algodón 20/1 (Crewneck / Hoodie)", variant: "Ambos Lados · A7 + A4", scales: {1:68.5, 2:66.5, 4:64.8, 6:64.1, 12:63.4, 18:62.5}, std: 64.5, prem: 62.5, note: "Pecho A7 + Espalda A4." },
+      { cat: "Poleras + Estampado DTG/DTF", model: "Polera Franela Algodón 20/1 (Crewneck / Hoodie)", variant: "Ambos Lados · A7 + A3", scales: {1:70, 2:68.5, 4:67.3, 6:66.1, 12:64.9, 18:64}, std: 67.5, prem: 65.5, note: "Pecho A7 + Espalda A3." },
+      { cat: "Poleras + Estampado DTG/DTF", model: "Polera Franela Algodón 20/1 (Crewneck / Hoodie)", variant: "Ambos Lados · A4 + A3", scales: {1:77.5, 2:76, 4:74.5, 6:73, 12:71.5, 18:70.5}, std: 74.5, prem: 72.5, note: "Frente A4 + Espalda A3." },
+      { cat: "Poleras + Estampado DTG/DTF", model: "Polera Franela Algodón 20/1 (Crewneck / Hoodie)", variant: "Ambos Lados · A3 + A3", scales: {1:79, 2:78, 4:77, 6:75, 12:73, 18:72}, std: 77.5, prem: 75.5, note: "Doble formato grande A3." },
+
+      // 4. DTF & POLO + DTF (Pág. 10)
+      { cat: "DTF (Directo sobre Film)", model: "Solo Transfer DTF Listo para Planchar", variant: "A7 (7.5×10.5 cm)", scales: {1:8, 2:7.5, 4:7, 6:6.8, 12:6.5, 18:6, 30:5, 50:4, 100:3}, std: 6, prem: 5, note: "Apto para cualquier tela (algodón, poliéster, drill)." },
+      { cat: "DTF (Directo sobre Film)", model: "Solo Transfer DTF Listo para Planchar", variant: "A5 (15×21 cm)", scales: {1:12, 2:11, 4:10, 6:9, 12:8, 18:7, 30:6, 50:5, 100:4.5}, std: 8, prem: 7, note: "Apto para cualquier tela." },
+      { cat: "DTF (Directo sobre Film)", model: "Solo Transfer DTF Listo para Planchar", variant: "A4 (21×29.5 cm)", scales: {1:13, 2:12, 4:11.5, 6:10.5, 12:9, 18:8.5, 30:7, 50:8, 100:6}, std: 10, prem: 8, note: "Apto para cualquier tela." },
+      { cat: "DTF (Directo sobre Film)", model: "Solo Transfer DTF Listo para Planchar", variant: "A4 Plus (29×29 cm)", scales: {1:14, 2:13, 4:12, 6:11, 12:10, 18:9, 30:8.5, 50:7.5, 100:7}, std: 11, prem: 9, note: "Apto para cualquier tela." },
+      { cat: "DTF (Directo sobre Film)", model: "Solo Transfer DTF Listo para Planchar", variant: "A3 (29.5×42 cm)", scales: {1:17, 2:16, 4:15, 6:14, 12:13, 18:10, 30:9, 50:8, 100:7.5}, std: 13, prem: 12, note: "Apto para cualquier tela." },
+
+      { cat: "DTF (Directo sobre Film)", model: "Polo + Estampado DTF (Prenda incluida)", variant: "Polo + DTF A7", scales: {1:28, 2:27.5, 4:24, 6:23.8, 12:22, 18:20}, std: 20, prem: 19, note: "Alternativa económica al DTG." },
+      { cat: "DTF (Directo sobre Film)", model: "Polo + Estampado DTF (Prenda incluida)", variant: "Polo + DTF A5", scales: {1:31, 2:30, 4:27, 6:26, 12:24, 18:21}, std: 21, prem: 20, note: "Alternativa económica al DTG." },
+      { cat: "DTF (Directo sobre Film)", model: "Polo + Estampado DTF (Prenda incluida)", variant: "Polo + DTF A4", scales: {1:34, 2:32, 4:28, 6:27, 12:25, 18:22}, std: 24.5, prem: 23, note: "Alternativa económica al DTG." },
+      { cat: "DTF (Directo sobre Film)", model: "Polo + Estampado DTF (Prenda incluida)", variant: "Polo + DTF A4 Plus", scales: {1:34, 2:33, 4:29, 6:28, 12:27, 18:24}, std: 24, prem: 23, note: "Alternativa económica al DTG." },
+      { cat: "DTF (Directo sobre Film)", model: "Polo + Estampado DTF (Prenda incluida)", variant: "Polo + DTF A3", scales: {1:36, 2:35, 4:32, 6:30, 12:28, 18:25}, std: 25, prem: 24, note: "Alternativa económica al DTG." },
+
+      // 5. VINIL TEXTIL (Pág. 11 - No incluye polo)
+      { cat: "Vinil Textil (No incluye polo)", model: "Estampado en Vinil Corte Vectorial", variant: "A7 (7.5×10.5 cm) · 1 Color", scales: {1:9}, std: 9, prem: 9, note: "Precio por color: 1 Col S/9 | 2 Col S/12 | 3 Col S/14 | 4 Col S/16." },
+      { cat: "Vinil Textil (No incluye polo)", model: "Estampado en Vinil Corte Vectorial", variant: "A7 (7.5×10.5 cm) · 2 Colores", scales: {1:12}, std: 12, prem: 12, note: "No incluye prenda." },
+      { cat: "Vinil Textil (No incluye polo)", model: "Estampado en Vinil Corte Vectorial", variant: "A7 (7.5×10.5 cm) · 3 Colores", scales: {1:14}, std: 14, prem: 14, note: "No incluye prenda." },
+      { cat: "Vinil Textil (No incluye polo)", model: "Estampado en Vinil Corte Vectorial", variant: "A7 (7.5×10.5 cm) · 4 Colores", scales: {1:16}, std: 16, prem: 16, note: "No incluye prenda." },
+      { cat: "Vinil Textil (No incluye polo)", model: "Estampado en Vinil Corte Vectorial", variant: "A6 (15×10.5 cm) · 1 Color", scales: {1:11}, std: 11, prem: 11, note: "1 Col: S/11 | 2 Col: S/15 | 3 Col: S/18 | 4 Col: S/21." },
+      { cat: "Vinil Textil (No incluye polo)", model: "Estampado en Vinil Corte Vectorial", variant: "A6 (15×10.5 cm) · 2 Colores", scales: {1:15}, std: 15, prem: 15, note: "No incluye prenda." },
+      { cat: "Vinil Textil (No incluye polo)", model: "Estampado en Vinil Corte Vectorial", variant: "A6 (15×10.5 cm) · 3 Colores", scales: {1:18}, std: 18, prem: 18, note: "No incluye prenda." },
+      { cat: "Vinil Textil (No incluye polo)", model: "Estampado en Vinil Corte Vectorial", variant: "A6 (15×10.5 cm) · 4 Colores", scales: {1:21}, std: 21, prem: 21, note: "No incluye prenda." },
+      { cat: "Vinil Textil (No incluye polo)", model: "Estampado en Vinil Corte Vectorial", variant: "A5 (21×15 cm) · 1 Color", scales: {1:14}, std: 14, prem: 14, note: "1 Col: S/14 | 2 Col: S/18 | 3 Col: S/22 | 4 Col: S/25." },
+      { cat: "Vinil Textil (No incluye polo)", model: "Estampado en Vinil Corte Vectorial", variant: "A5 (21×15 cm) · 2 Colores", scales: {1:18}, std: 18, prem: 18, note: "No incluye prenda." },
+      { cat: "Vinil Textil (No incluye polo)", model: "Estampado en Vinil Corte Vectorial", variant: "A5 (21×15 cm) · 3 Colores", scales: {1:22}, std: 22, prem: 22, note: "No incluye prenda." },
+      { cat: "Vinil Textil (No incluye polo)", model: "Estampado en Vinil Corte Vectorial", variant: "A5 (21×15 cm) · 4 Colores", scales: {1:25}, std: 25, prem: 25, note: "No incluye prenda." },
+      { cat: "Vinil Textil (No incluye polo)", model: "Estampado en Vinil Corte Vectorial", variant: "A4 (29×21 cm) · 1 Color", scales: {1:17}, std: 17, prem: 17, note: "1 Col: S/17 | 2 Col: S/22 | 3 Col: S/26 | 4 Col: S/31." },
+      { cat: "Vinil Textil (No incluye polo)", model: "Estampado en Vinil Corte Vectorial", variant: "A4 (29×21 cm) · 2 Colores", scales: {1:22}, std: 22, prem: 22, note: "No incluye prenda." },
+      { cat: "Vinil Textil (No incluye polo)", model: "Estampado en Vinil Corte Vectorial", variant: "A4 (29×21 cm) · 3 Colores", scales: {1:26}, std: 26, prem: 26, note: "No incluye prenda." },
+      { cat: "Vinil Textil (No incluye polo)", model: "Estampado en Vinil Corte Vectorial", variant: "A4 (29×21 cm) · 4 Colores", scales: {1:31}, std: 31, prem: 31, note: "No incluye prenda." },
+      { cat: "Vinil Textil (No incluye polo)", model: "Estampado en Vinil Corte Vectorial", variant: "A4 Plus (29×29 cm) · 1 Color", scales: {1:19}, std: 19, prem: 19, note: "1 Col: S/19 | 2 Col: S/25 | 3 Col: S/31 | 4 Col: S/36." },
+      { cat: "Vinil Textil (No incluye polo)", model: "Estampado en Vinil Corte Vectorial", variant: "A4 Plus (29×29 cm) · 2 Colores", scales: {1:25}, std: 25, prem: 25, note: "No incluye prenda." },
+      { cat: "Vinil Textil (No incluye polo)", model: "Estampado en Vinil Corte Vectorial", variant: "A4 Plus (29×29 cm) · 3 Colores", scales: {1:31}, std: 31, prem: 31, note: "No incluye prenda." },
+      { cat: "Vinil Textil (No incluye polo)", model: "Estampado en Vinil Corte Vectorial", variant: "A4 Plus (29×29 cm) · 4 Colores", scales: {1:36}, std: 36, prem: 36, note: "No incluye prenda." },
+
+      // 6. CONFECCIÓN MAYORISTA (Pág. 12 - Mínimo 50 / 100 uni)
+      { cat: "Confección Mayorista (Prenda en blanco)", model: "Corte Clásico Regular (100% Algodón Peinado)", variant: "Trama Jersey 30/1 (50 / 100 uni)", scales: {50:17.2, 100:15.2}, std: 17.2, prem: 15.2, note: "Gramaje 145gr/m2. Entrega 7 a 10 días hábiles. Molde especial: S/ 15 pago único por talla." },
+      { cat: "Confección Mayorista (Prenda en blanco)", model: "Corte Clásico Regular (100% Algodón Peinado)", variant: "Trama Jersey 20/1 (50 / 100 uni)", scales: {50:20, 100:19}, std: 20, prem: 19, note: "Tela más gruesa 20/1. Entrega 7 a 10 días hábiles." },
+      { cat: "Confección Mayorista (Prenda en blanco)", model: "Corte Oversize Exportación", variant: "Trama Jersey 30/1 (50 / 100 uni)", scales: {50:19, 100:18}, std: 19, prem: 18, note: "Refuerzo extra en mangas. Entrega 7 a 10 días hábiles." },
+      { cat: "Confección Mayorista (Prenda en blanco)", model: "Corte Oversize Exportación", variant: "Trama Jersey 20/1 (50 / 100 uni)", scales: {50:20, 100:19}, std: 20, prem: 19, note: "Refuerzo extra en mangas. Entrega 7 a 10 días hábiles." },
+      { cat: "Confección Mayorista (Prenda en blanco)", model: "Corte Clásico Acid Washed", variant: "Jersey 30/1 (50 / 100 uni)", scales: {50:20, 100:19}, std: 20, prem: 19, note: "Lavado industrial anti-encogimiento. Entrega 15 a 20 días hábiles." },
+      { cat: "Confección Mayorista (Prenda en blanco)", model: "Corte Clásico Acid Washed", variant: "Jersey 20/1 (50 / 100 uni)", scales: {50:22, 100:21}, std: 22, prem: 21, note: "Entrega 15 a 20 días hábiles." },
+      { cat: "Confección Mayorista (Prenda en blanco)", model: "Corte Oversize Acid Washed", variant: "Jersey 30/1 (50 / 100 uni)", scales: {50:23, 100:22}, std: 23, prem: 22, note: "Entrega 15 a 20 días hábiles." },
+      { cat: "Confección Mayorista (Prenda en blanco)", model: "Corte Oversize Acid Washed", variant: "Jersey 20/1 (50 / 100 uni)", scales: {50:26, 100:24}, std: 26, prem: 24, note: "Máximo gramaje + lavado ácido. Entrega 15 a 20 días hábiles." },
+
+      // 7. GORRAS, TAZAS, TERMOS Y TOTE BAGS (Pág. 15, 16, 17)
+      { cat: "Gorras Personalizadas", model: "Gorra Trucker Estampada en DTF", variant: "Área máx 7×13 cm", scales: {1:25, 2:23, 4:20, 6:18, 12:16, 18:14, 30:13, 50:12, 100:10.5}, std: 15, prem: 15, note: "Precio Socio único desde 1 uni: S/ 15." },
+      { cat: "Gorras Personalizadas", model: "Gorra Trucker Sublim-Bordado 3D", variant: "Área máx 7×8 cm", scales: {1:40, 2:38, 4:35, 6:30, 12:25, 18:22, 30:21, 50:20, 100:19.5}, std: 25, prem: 25, note: "Parche 3D sublimado-bordado. Precio Socio 1 uni: S/ 25." },
+      { cat: "Gorras Personalizadas", model: "Gorra Bordado Plano (Lona, Jean, Lavada, Acid Wash)", variant: "Área máx 6×10 cm", scales: {1:35, 2:33, 4:31, 6:28, 12:25, 18:23, 30:21, 50:18}, std: 21, prem: 20, note: "Modelos: lona, jean, lavada, carbonera y acid wash." },
+
+      { cat: "Tazas, Termos & Tote Bags", model: "Taza 11 oz Blanca Sublimada", variant: "11 oz Clásica Orca Coatings", scales: {1:20, 2:17, 6:15, 12:13, 18:12}, std: 12, prem: 12, note: "Precio Socio VIP 1 unidad: S/ 12." },
+      { cat: "Tazas, Termos & Tote Bags", model: "Taza 11 oz Especial / Mágica", variant: "11 oz Mágica / Color", scales: {1:20, 2:17, 6:16, 12:14, 18:13}, std: 13, prem: 13, note: "Precio Socio VIP 1 unidad: S/ 13." },
+      { cat: "Tazas, Termos & Tote Bags", model: "Totebag de Lona + Estampado A4", variant: "Bolsa Lona + Estampado A4", scales: {1:28, 2:26, 4:25.5, 6:24.5, 12:23, 18:21.5}, std: 14.5, prem: 13.5, note: "Gran margen para socios (S/ 13.50 - S/ 14.50)." },
+      { cat: "Tazas, Termos & Tote Bags", model: "Tomatodo de Aluminio", variant: "820 ml", scales: {1:20, 2:17, 6:16, 12:15}, std: 15, prem: 15, note: "Precio Socio VIP 1 unidad: S/ 15." },
+      { cat: "Tazas, Termos & Tote Bags", model: "Tomatodo Escolar Anti-derrame", variant: "640 ml", scales: {1:35, 2:33, 6:30, 12:25}, std: 25, prem: 25, note: "Precio Socio VIP 1 unidad: S/ 25." },
+      { cat: "Tazas, Termos & Tote Bags", model: "Termo Acero Inoxidable Doble Pared", variant: "340 ml", scales: {1:39, 2:35, 6:30, 12:28}, std: 30, prem: 30, note: "Precio Socio VIP 1 unidad: S/ 30." },
+      { cat: "Tazas, Termos & Tote Bags", model: "Lata o Vaso Acero Doble Pared", variant: "450 ml", scales: {1:49, 2:45, 6:39, 12:35}, std: 32, prem: 32, note: "Precio Socio VIP 1 unidad: S/ 32." },
+      { cat: "Tazas, Termos & Tote Bags", model: "Botella Lechera Acero Inoxidable", variant: "410 ml", scales: {1:49, 2:40, 6:37, 12:35}, std: 35, prem: 35, note: "Precio Socio VIP 1 unidad: S/ 35." }
+    ];
+
+    const SIZE_CHARTS = [
+      {
+        title: "Polo Corte Clásico Regular",
+        headers: ["Talla", "Largo (cm)", "Pecho / Base (cm)", "Hombro (cm)", "Manga (cm)"],
+        rows: [
+          ["S", "69", "40 / 49", "12", "20"],
+          ["M", "71", "42 / 52", "12", "21"],
+          ["L", "73", "46 / 55.5", "14", "23"],
+          ["XL (+recargo)", "78", "50 / 58", "16", "23"],
+          ["XXL (+recargo)", "81", "55 / 62", "18", "24"]
+        ]
+      },
+      {
+        title: "Polo Corte Oversize (Extragrande)",
+        headers: ["Talla", "Largo (cm)", "Ancho (cm)", "Hombro Caído (cm)", "Manga (cm)"],
+        rows: [
+          ["S Oversize", "70", "58", "16.5", "21.5"],
+          ["M Oversize", "74", "61", "17.5", "23"],
+          ["L Oversize", "78", "63.5", "18.5", "25"]
+        ]
+      },
+      {
+        title: "Polo Acid Washed (Clásico y Oversize)",
+        headers: ["Corte / Talla", "Largo (cm)", "Ancho (cm)", "Hombro (cm)", "Manga (cm)"],
+        rows: [
+          ["Clásico M", "70", "41 / 52", "13", "20.5"],
+          ["Clásico L", "73", "45 / 57", "14", "23"],
+          ["Clásico XL", "76", "49 / 61", "16", "23"],
+          ["Oversize S", "71", "58.5", "19", "22.5"],
+          ["Oversize M", "75", "61", "21", "24"],
+          ["Oversize XL", "79", "61 / 67", "23", "25"]
+        ]
+      },
+      {
+        title: "Poleras Franela 100% Algodón (Unisex)",
+        headers: ["Talla Unisex", "Largo (cm)", "Ancho (cm)", "Hombro (cm)"],
+        rows: [
+          ["S Unisex", "65", "53", "13"],
+          ["M Unisex", "68", "55", "13"],
+          ["L Unisex", "71", "57", "14"],
+          ["XL Unisex", "71", "63", "17"]
+        ]
+      }
+    ];
+
+    // ==================== ESTADO GLOBAL ====================
+    let state = {
+      currency: "PEN",
+      fx: 3.75,
+      tier: "regular",
+      cat: CATALOG_DATA[17].cat,
+      model: CATALOG_DATA[17].model,
+      variant: CATALOG_DATA[17].variant,
+      qty: 1,
+      optXL: false,
+      optWhiteBase: false,
+      optSleeve: false,
+      optLabel: false,
+      optBox: false,
+      optBag: false,
+      optFilmSetup: false,
+      optIGV: false,
+      delivery: 12,
+      deliveryMode: "lote",
+      pvp: 79,
+      ads: 8,
+      cart: []
+    };
+
+    // ==================== UTILIDADES ====================
+    function showToast(text) {
+      const el = document.getElementById("toast");
+      document.getElementById("toastMsg").textContent = text;
+      el.classList.remove("hidden", "translate-y-3", "opacity-0");
+      setTimeout(() => {
+        el.classList.add("translate-y-3", "opacity-0");
+        setTimeout(() => el.classList.add("hidden"), 250);
+      }, 2400);
+    }
+
+    function fmt(penAmount) {
+      const usd = penAmount / (state.fx || 3.75);
+      if (state.currency === "PEN") return `S/ ${penAmount.toFixed(2)}`;
+      if (state.currency === "USD") return `$ ${usd.toFixed(2)}`;
+      return `S/ ${penAmount.toFixed(2)} ($ ${usd.toFixed(2)})`;
+    }
+
+    function getScalePrice(item, qty, tier) {
+      if (tier === "standard") return { price: item.std, label: "Socio Standard (1u+)" };
+      if (tier === "premium") return { price: item.prem, label: "Socio Premium (1u+)" };
+
+      const keys = Object.keys(item.scales).map(Number).sort((a, b) => a - b);
+      let chosenKey = keys[0];
+      for (const k of keys) {
+        if (qty >= k) chosenKey = k;
+      }
+      return { price: item.scales[chosenKey], label: `Escala ${chosenKey} uni` };
+    }
+
+    function getSleeveUnitPrice(qty, tier) {
+      if (tier === "premium") return 5;
+      if (tier === "standard" || qty >= 12) return 6;
+      if (qty >= 6) return 7;
+      if (qty >= 4) return 8;
+      if (qty >= 2) return 9;
+      return 10;
+    }
+
+    // ==================== INICIALIZACIÓN DE SELECTORES ====================
+    const catSelect = document.getElementById("categorySelect");
+    const modelSelect = document.getElementById("modelSelect");
+    const variantSelect = document.getElementById("variantSelect");
+
+    function populateCategories() {
+      const cats = [...new Set(CATALOG_DATA.map(i => i.cat))];
+      catSelect.innerHTML = cats.map(c => `<option value="${c}" ${c === state.cat ? "selected" : ""}>${c}</option>`).join("");
+      populateModels();
+    }
+
+    function populateModels() {
+      const models = [...new Set(CATALOG_DATA.filter(i => i.cat === state.cat).map(i => i.model))];
+      if (!models.includes(state.model)) state.model = models[0];
+      modelSelect.innerHTML = models.map(m => `<option value="${m}" ${m === state.model ? "selected" : ""}>${m}</option>`).join("");
+      populateVariants();
+    }
+
+    function populateVariants() {
+      const variants = CATALOG_DATA.filter(i => i.cat === state.cat && i.model === state.model);
+      if (!variants.some(v => v.variant === state.variant)) state.variant = variants[0].variant;
+      variantSelect.innerHTML = variants.map(v => `<option value="${v.variant}" ${v.variant === state.variant ? "selected" : ""}>${v.variant}</option>`).join("");
+      recalculate();
+    }
+
+    // ==================== CÁLCULO PRINCIPAL ====================
+    function recalculate() {
+      const item = CATALOG_DATA.find(i => i.cat === state.cat && i.model === state.model && i.variant === state.variant) || CATALOG_DATA[0];
+      const qty = Math.max(1, parseInt(state.qty) || 1);
+      const isPartnerOrWholesale = state.tier !== "regular" || qty >= 2;
+
+      const baseInfo = getScalePrice(item, qty, state.tier);
+      let unitBase = baseInfo.price;
+
+      // Adicionales por pieza
+      const xlCost = state.optXL ? (item.cat.includes("Confección") ? 2 : (isPartnerOrWholesale ? 3 : 5)) : 0;
+      const whiteBaseCost = state.optWhiteBase ? (isPartnerOrWholesale ? 3 : 5) : 0;
+      const sleeveCost = state.optSleeve ? getSleeveUnitPrice(qty, state.tier) : 0;
+      const labelCost = state.optLabel ? (qty > 15 ? 1.0 : 1.5) : 0;
+      const boxCost = state.optBox ? 3.0 : 0;
+      const bagCost = state.optBag ? 0.3 : 0;
+      const filmUnitCost = state.optFilmSetup ? (2.5 / qty) : 0;
+
+      const subtotalProdUnit = unitBase + xlCost + whiteBaseCost + sleeveCost + labelCost + boxCost + bagCost + filmUnitCost;
+      const igvUnit = state.optIGV ? subtotalProdUnit * 0.18 : 0;
+      const deliveryUnit = state.deliveryMode === "lote" ? (state.delivery / qty) : state.delivery;
+
+      const totalUnit = subtotalProdUnit + igvUnit + deliveryUnit;
+      const totalBatch = totalUnit * qty;
+
+      // Actualizar UI principal
+      document.getElementById("appliedScaleTag").textContent = baseInfo.label;
+      document.getElementById("catalogNoteBox").innerHTML = `<strong class="text-zinc-200">Nota del catálogo:</strong> ${item.note}`;
+      document.getElementById("unitCostMain").textContent = fmt(totalUnit);
+
+      const altUsd = (totalUnit / state.fx).toFixed(2);
+      const altPen = totalUnit.toFixed(2);
+      document.getElementById("unitCostSub").textContent = state.currency === "USD"
+        ? `Equivalente en Soles: S/ ${altPen} (T.C. S/ ${state.fx.toFixed(2)})`
+        : `Equivalente en Dólares: $ ${altUsd} USD (T.C. S/ ${state.fx.toFixed(2)})`;
+
+      document.getElementById("totalQtyLabel").textContent = qty;
+      document.getElementById("batchCostMain").textContent = fmt(totalBatch);
+      document.getElementById("deliveryDisplayBadge").textContent = fmt(state.delivery);
+
+      // Desglose
+      const lines = [
+        { label: `Base (${item.variant})`, val: unitBase },
+        xlCost ? { label: "Recargo talla XL/XXL", val: xlCost } : null,
+        whiteBaseCost ? { label: "Base blanca extra / fondo claro", val: whiteBaseCost } : null,
+        sleeveCost ? { label: "Estampado manga DTF (32×10 cm)", val: sleeveCost } : null,
+        labelCost ? { label: "Etiqueta brandeada NKPD", val: labelCost } : null,
+        boxCost ? { label: "Caja brandeada con logo", val: boxCost } : null,
+        bagCost ? { label: "Embolsado individual", val: bagCost } : null,
+        filmUnitCost ? { label: "Armado metro DTF (prorrateado)", val: filmUnitCost } : null,
+        igvUnit ? { label: "IGV (18%)", val: igvUnit } : null,
+        { label: state.deliveryMode === "lote" ? `Delivery prorrateado (÷${qty})` : "Delivery individual por pieza", val: deliveryUnit, isDel: true }
+      ].filter(Boolean);
+
+      document.getElementById("breakdownList").innerHTML = lines.map(l => `
+        <div class="flex justify-between ${l.isDel ? "text-amber-300" : "text-zinc-300"}">
+          <span class="${l.isDel ? "text-amber-300/90" : "text-zinc-400"}">${l.label}</span>
+          <span class="font-mono-num font-semibold">${fmt(l.val)}</span>
+        </div>
+      `).join("");
+
+      // Simulador Margen
+      const pvp = parseFloat(state.pvp) || 0;
+      const ads = parseFloat(state.ads) || 0;
+      const netProfit = pvp - totalUnit - ads;
+      const marginPct = pvp > 0 ? (netProfit / pvp) * 100 : 0;
+
+      const profitEl = document.getElementById("netProfitDisplay");
+      const marginEl = document.getElementById("netMarginDisplay");
+      profitEl.textContent = fmt(netProfit);
+      marginEl.textContent = `${marginPct.toFixed(1)}%`;
+      profitEl.className = `text-base font-extrabold font-mono-num mt-0.5 ${netProfit >= 0 ? "text-emerald-400" : "text-rose-400"}`;
+      marginEl.className = `text-base font-extrabold font-mono-num mt-0.5 ${marginPct >= 20 ? "text-emerald-400" : (marginPct >= 0 ? "text-amber-400" : "text-rose-400")}`;
+
+      window._lastCalc = { item, qty, unitBase, totalUnit, totalBatch };
+      renderCart();
+      renderDbTable();
+    }
+
+    // ==================== CARRITO DE COTIZACIÓN ====================
+    function renderCart() {
+      const list = document.getElementById("quoteCartList");
+      const footer = document.getElementById("quoteCartFooter");
+      if (!state.cart.length) {
+        list.innerHTML = `<p class="italic text-zinc-500">Aún no agregas ítems. Configura una pieza y haz clic en "+ Agregar a Cotización".</p>`;
+        footer.classList.add("hidden");
+        return;
+      }
+      footer.classList.remove("hidden");
+      let grandTotal = 0;
+      list.innerHTML = state.cart.map((c, idx) => {
+        grandTotal += c.batchPen;
+        return `
+          <div class="flex items-center justify-between bg-zinc-900/90 border border-zinc-800 rounded-xl px-3 py-2">
+            <div class="pr-2">
+              <div class="font-semibold text-zinc-200">${c.qty}× ${c.model}</div>
+              <div class="text-[11px] text-zinc-400">${c.variant} · Unit: ${fmt(c.unitPen)}</div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="font-mono-num font-bold text-amber-300">${fmt(c.batchPen)}</span>
+              <button type="button" onclick="removeCartItem(${idx})" class="text-zinc-500 hover:text-rose-400 font-bold px-1.5 text-sm">×</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+      document.getElementById("quoteCartTotal").textContent = fmt(grandTotal);
+    }
+
+    window.removeCartItem = function(idx) {
+      state.cart.splice(idx, 1);
+      renderCart();
+    };
+
+    // ==================== BASE DE DATOS & EXPORTACIONES ====================
+    function renderDbTable() {
+      const q = (document.getElementById("dbSearch").value || "").toLowerCase();
+      const filtered = CATALOG_DATA.filter(i =>
+        i.cat.toLowerCase().includes(q) || i.model.toLowerCase().includes(q) || i.variant.toLowerCase().includes(q)
+      );
+      document.getElementById("dbTableBody").innerHTML = filtered.map(i => `
+        <tr class="hover:bg-zinc-900/60 transition">
+          <td class="p-3 text-zinc-400">${i.cat}</td>
+          <td class="p-3 font-semibold text-zinc-200">${i.model}</td>
+          <td class="p-3 text-purple-300 font-medium">${i.variant}</td>
+          <td class="p-3 font-mono-num">${i.scales[1] ? fmt(i.scales[1]) : (i.scales[50] ? fmt(i.scales[50]) + " (50u)" : "-")}</td>
+          <td class="p-3 font-mono-num">${i.scales[4] ? fmt(i.scales[4]) : "-"}</td>
+          <td class="p-3 font-mono-num">${i.scales[6] ? fmt(i.scales[6]) : "-"}</td>
+          <td class="p-3 font-mono-num">${i.scales[12] ? fmt(i.scales[12]) : "-"}</td>
+          <td class="p-3 font-mono-num">${i.scales[18] ? fmt(i.scales[18]) : (i.scales[100] ? fmt(i.scales[100]) + " (100u)" : "-")}</td>
+          <td class="p-3 font-mono-num font-bold text-amber-300">${fmt(i.std)}</td>
+          <td class="p-3 font-mono-num font-bold text-emerald-300">${fmt(i.prem)}</td>
+        </tr>
+      `).join("");
+    }
+
+    function renderSizeCharts() {
+      document.getElementById("sizeChartsContainer").innerHTML = SIZE_CHARTS.map(chart => `
+        <div class="bg-zinc-900/80 border border-zinc-800 rounded-xl overflow-hidden">
+          <div class="px-4 py-2.5 bg-zinc-950 border-b border-zinc-800 font-bold text-xs text-purple-300">${chart.title}</div>
+          <table class="w-full text-left text-xs">
+            <thead>
+              <tr class="border-b border-zinc-800 text-zinc-400">
+                ${chart.headers.map(h => `<th class="p-2.5">${h}</th>`).join("")}
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-zinc-800/60 font-mono-num">
+              ${chart.rows.map(r => `<tr>${r.map((cell, ci) => `<td class="p-2.5 ${ci === 0 ? "font-sans font-bold text-white" : "text-zinc-300"}">${cell}</td>`).join("")}</tr>`).join("")}
+            </tbody>
+          </table>
+        </div>
+      `).join("");
+    }
+
+    // ==================== EVENTOS ====================
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.className = "tab-btn px-4 py-1.5 rounded-lg text-xs font-semibold text-zinc-400 hover:text-white whitespace-nowrap transition");
+        btn.className = "tab-btn px-4 py-1.5 rounded-lg text-xs font-semibold bg-zinc-800 text-white border border-zinc-700 whitespace-nowrap transition";
+        ["calc", "db", "sizes", "plans"].forEach(t => document.getElementById(`tab-${t}`).classList.add("hidden"));
+        document.getElementById(`tab-${btn.dataset.tab}`).classList.remove("hidden");
+      });
+    });
+
+    document.querySelectorAll(".curr-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".curr-btn").forEach(b => b.className = "curr-btn px-2.5 py-1 text-xs font-semibold rounded-md text-zinc-400 hover:text-white transition");
+        btn.className = "curr-btn px-2.5 py-1 text-xs font-semibold rounded-md bg-purple-600 text-white transition";
+        state.currency = btn.dataset.curr;
+        recalculate();
+      });
+    });
+
+    document.getElementById("fxRate").addEventListener("input", e => { state.fx = Math.max(0.5, parseFloat(e.target.value) || 3.75); recalculate(); });
+    document.getElementById("fxDown").addEventListener("click", () => { state.fx = Math.max(0.5, +(state.fx - 0.01).toFixed(2)); document.getElementById("fxRate").value = state.fx.toFixed(2); recalculate(); });
+    document.getElementById("fxUp").addEventListener("click", () => { state.fx = +(state.fx + 0.01).toFixed(2); document.getElementById("fxRate").value = state.fx.toFixed(2); recalculate(); });
+
+    document.querySelectorAll(".tier-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tier-btn").forEach(b => b.className = "tier-btn text-left p-3 rounded-xl border border-zinc-800 bg-zinc-900/70 hover:border-zinc-700 transition");
+        btn.className = "tier-btn text-left p-3 rounded-xl border border-purple-500 bg-purple-500/15 transition";
+        state.tier = btn.dataset.tier;
+        document.getElementById("tierBadge").textContent = state.tier === "regular" ? "Tarifa Escalonada" : (state.tier === "standard" ? "Socio Standard" : "Socio Premium");
+        recalculate();
+      });
+    });
+
+    catSelect.addEventListener("change", e => { state.cat = e.target.value; populateModels(); });
+    modelSelect.addEventListener("change", e => { state.model = e.target.value; populateVariants(); });
+    variantSelect.addEventListener("change", e => { state.variant = e.target.value; recalculate(); });
+
+    document.getElementById("qtyInput").addEventListener("input", e => { state.qty = parseInt(e.target.value) || 1; recalculate(); });
+    document.querySelectorAll(".q-preset").forEach(b => b.addEventListener("click", () => {
+      state.qty = parseInt(b.dataset.q);
+      document.getElementById("qtyInput").value = state.qty;
+      recalculate();
+    }));
+
+    ["optXL", "optWhiteBase", "optSleeve", "optLabel", "optBox", "optBag", "optFilmSetup", "optIGV"].forEach(id => {
+      document.getElementById(id).addEventListener("change", e => { state[id] = e.target.checked; recalculate(); });
+    });
+
+    function highlightDeliveryButton(val) {
+      document.querySelectorAll(".del-preset").forEach(btn => {
+        if (Math.abs(parseFloat(btn.dataset.del) - val) < 0.01) {
+          btn.className = "del-preset px-2.5 py-1.5 rounded-lg bg-purple-600/30 border border-purple-500 text-[11px] font-semibold transition";
+        } else {
+          btn.className = "del-preset px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 hover:border-purple-500 text-[11px] font-medium transition";
+        }
+      });
+    }
+
+    document.getElementById("deliveryRange").addEventListener("input", e => {
+      state.delivery = parseFloat(e.target.value);
+      document.getElementById("deliveryInput").value = state.delivery;
+      highlightDeliveryButton(state.delivery);
+      recalculate();
+    });
+    document.getElementById("deliveryInput").addEventListener("input", e => {
+      state.delivery = Math.max(0, parseFloat(e.target.value) || 0);
+      if (state.delivery >= 10 && state.delivery <= 14) document.getElementById("deliveryRange").value = state.delivery;
+      highlightDeliveryButton(state.delivery);
+      recalculate();
+    });
+    document.querySelectorAll(".del-preset").forEach(b => b.addEventListener("click", () => {
+      state.delivery = parseFloat(b.dataset.del);
+      document.getElementById("deliveryInput").value = state.delivery;
+      if (state.delivery >= 10 && state.delivery <= 14) document.getElementById("deliveryRange").value = state.delivery;
+      highlightDeliveryButton(state.delivery);
+      recalculate();
+    }));
+    document.querySelectorAll('input[name="deliveryMode"]').forEach(r => r.addEventListener("change", e => {
+      state.deliveryMode = e.target.value;
+      recalculate();
+    }));
+
+    document.getElementById("pvpInput").addEventListener("input", e => { state.pvp = e.target.value; recalculate(); });
+    document.getElementById("adsInput").addEventListener("input", e => { state.ads = e.target.value; recalculate(); });
+
+    document.getElementById("addQuoteBtn").addEventListener("click", () => {
+      if (!window._lastCalc) return;
+      state.cart.push({
+        model: window._lastCalc.item.model,
+        variant: window._lastCalc.item.variant,
+        qty: window._lastCalc.qty,
+        unitPen: window._lastCalc.totalUnit,
+        batchPen: window._lastCalc.totalBatch
+      });
+      renderCart();
+      showToast("Ítem agregado a la cotización consolidada");
+    });
+
+    document.getElementById("copyQuoteBtn").addEventListener("click", () => {
+      if (!window._lastCalc) return;
+      const c = window._lastCalc;
+      const summary = [
+        `COTIZACIÓN NKPD × Next Palette Perú`,
+        `Producto: ${c.item.model} (${c.item.variant})`,
+        `Cantidad: ${c.qty} uni | Tarifa: ${state.tier.toUpperCase()}`,
+        `Costo Unitario Real: S/ ${c.totalUnit.toFixed(2)} ($ ${(c.totalUnit / state.fx).toFixed(2)} USD)`,
+        `Total Lote: S/ ${c.totalBatch.toFixed(2)} ($ ${(c.totalBatch / state.fx).toFixed(2)} USD)`,
+        `Delivery: S/ ${state.delivery.toFixed(2)} (${state.deliveryMode === "lote" ? "prorrateado" : "por pieza"}) | T.C. S/ ${state.fx.toFixed(2)}`
+      ].join("\n");
+      const ta = document.createElement("textarea");
+      ta.value = summary;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      showToast("Resumen de cotización copiado al portapapeles");
+    });
+
+    document.getElementById("clearQuoteBtn").addEventListener("click", () => {
+      state.cart = [];
+      renderCart();
+      showToast("Cotización consolidada limpiada");
+    });
+
+    document.getElementById("dbSearch").addEventListener("input", renderDbTable);
+
+    document.getElementById("exportCsvBtn").addEventListener("click", () => {
+      const headers = ["Categoria", "Modelo", "Variante", "1_uni_PEN", "4_uni_PEN", "6_uni_PEN", "12_uni_PEN", "18_uni_PEN", "Socio_Std_PEN", "Socio_Prem_PEN", "Socio_Std_USD", "Socio_Prem_USD"];
+      const rows = CATALOG_DATA.map(i => [
+        `"${i.cat}"`, `"${i.model}"`, `"${i.variant}"`,
+        i.scales[1] || i.scales[50] || "", i.scales[4] || "", i.scales[6] || "", i.scales[12] || "", i.scales[18] || i.scales[100] || "",
+        i.std, i.prem, (i.std / state.fx).toFixed(2), (i.prem / state.fx).toFixed(2)
+      ].join(","));
+      const blob = new Blob([[headers.join(","), ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `NKPD_NextPalette_Costos_TC${state.fx.toFixed(2)}.csv`;
+      a.click();
+      showToast("Archivo CSV descargado");
+    });
+
+    document.getElementById("exportJsonBtn").addEventListener("click", () => {
+      const payload = {
+        brand: "NKPD × Next Palette Perú",
+        exchange_rate_pen_usd: state.fx,
+        delivery_range_pen: [10, 14],
+        catalog: CATALOG_DATA,
+        size_charts: SIZE_CHARTS
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "NKPD_NextPalette_Costos.json";
+      a.click();
+      showToast("Archivo JSON descargado");
+    });
+
+    populateCategories();
+    renderSizeCharts();
+  </script>
+</body>
+</html>
